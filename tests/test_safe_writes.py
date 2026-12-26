@@ -443,7 +443,7 @@ class SafeWritesTests(unittest.TestCase):
         index.unlink()
         self.assertEqual(self.cli('show', self.bundle, 'rules', code=2)['error']['code'], 'invalid_index')
 
-    def test_keyed_review_retains_surrogate_extensions_in_actual_utf8_stdout(self):
+    def test_review_retains_surrogate_extensions_in_actual_utf8_stdout(self):
         self.curate()
         target = self.bundle / 'concepts/rules/r000001.md'
         text = target.read_text().replace('type: Concept',
@@ -461,6 +461,13 @@ class SafeWritesTests(unittest.TestCase):
         self.assertEqual(replay.returncode, 0, replay.stderr)
         self.assertEqual(first.stdout, replay.stdout)
         self.assertEqual(before, self.snapshot())
+
+        unkeyed = command[:-2]
+        unkeyed[unkeyed.index('--revision') + 1] = 'r000002'
+        result = subprocess.run(unkeyed, capture_output=True, timeout=15, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout.decode('utf-8'))['verified'][0]['x-note'], '\ud800')
+        self.assertIn('r000003', (self.bundle / 'index.md').read_text())
 
     def test_invalid_current_replay_and_json_parser_unicode_do_not_leak_tracebacks(self):
         self.curate('key', 'absent')
