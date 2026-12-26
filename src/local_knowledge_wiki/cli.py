@@ -93,6 +93,8 @@ def write_revision(store, concept_id, meta, body, before, index, entries, start,
     data = serialize_revision(meta, body) if data is None else data
     validate_revision(data, meta, body)
     files = store.files()
+    if concept_id in entries and entries[concept_id] not in files:
+        raise WikiError(f"Missing indexed revision: {entries[concept_id]}", "invalid_index")
     prefix = f"concepts/{concept_id}/r"
     numbers = [int(p[-9:-3]) for p in files
                if re.fullmatch(re.escape(prefix) + r"[0-9]{6}\.md", p)]

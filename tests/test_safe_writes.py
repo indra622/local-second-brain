@@ -121,6 +121,16 @@ class SafeWritesTests(unittest.TestCase):
         (self.bundle / 'sources/source/content.raw').write_bytes(b'new evidence')
         self.error('request_conflict', lambda: self.review('review-1'))
 
+    def test_missing_current_cannot_be_reused_for_new_content(self):
+        first = self.curate()
+        (self.bundle / first).rename(self.root / 'moved.md')
+        self.body.write_text('unrelated replacement')
+        before = self.snapshot()
+        for key, expected in (('retry', 'r000001'), (None, None)):
+            with self.subTest(key=key):
+                self.error('invalid_index', lambda: self.curate(key, expected))
+                self.assertEqual(before, self.snapshot())
+
     def test_cas_failures_have_no_receipt_or_knowledge_effect(self):
         self.curate('first', 'absent')
         before = self.snapshot()

@@ -182,12 +182,13 @@ class Store:
     @contextmanager
     def stage_index(self, data):
         check_size(len(data), file_limit("index.md"), "index.md")
+        mode = os.stat("index.md", dir_fd=self.fd, follow_symlinks=False).st_mode & 0o644
         handle = None
         for _ in range(10):
             name = f".lkw-index.{secrets.token_hex(16)}.tmp"
             try:
                 handle = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
-                                 0o644, dir_fd=self.fd)
+                                 mode, dir_fd=self.fd)
                 break
             except FileExistsError:
                 continue

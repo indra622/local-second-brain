@@ -44,6 +44,16 @@ class StorageInterruptionTests(unittest.TestCase):
             call()
         self.assertEqual(caught.exception.code, code, str(caught.exception))
 
+    def test_replacing_private_index_does_not_widen_permissions(self):
+        index = self.bundle / 'index.md'
+        index.chmod(0o600)
+        previous = os.umask(0o022)
+        try:
+            self.curate()
+        finally:
+            os.umask(previous)
+        self.assertEqual(stat.S_IMODE(index.stat().st_mode), 0o600)
+
     def test_fixed_and_random_collisions_preserved_and_retries_bounded(self):
         fixed = self.bundle / '.lkw-index.tmp'
         fixed.write_bytes(b'old fixed bytes')
