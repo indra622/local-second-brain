@@ -92,6 +92,7 @@ class ReviewTimeTests(unittest.TestCase):
         args = ['review', self.bundle, 'rules', '--revision', 'r000001', '--actor', 'process:test',
                 '--evidence', self.evidence, '--request-id', 'invalid']
         for value in ('', '2020-01-02', '2020-01-02T03:04:05', 'bad', '2020-99-02T03:04:05Z',
+                      '2020-01-02T03:04:05+09:60', '2020-01-02T03:04:05-00:99',
                       '0001-01-01T00:00:00+14:00', '9999-12-31T23:59:59-14:00'):
             before = self.snapshot()
             with patch.object(Store, 'lock', side_effect=AssertionError('No lock on invalid input')):
@@ -208,6 +209,8 @@ class ReviewTimeTests(unittest.TestCase):
 
     def test_shared_parser_historical_metadata_and_readonly_now_are_unchanged(self):
         historical = '2020-01-02T03:04:05.1234569Z'
+        old_offset = '2020-01-02T03:04:05+09:60'
+        self.assertEqual(timestamp(old_offset), timestamp('2020-01-02T03:04:05+10:00'))
         self.assertEqual(timestamp(historical).microsecond, 123456)
         original = self.bundle / 'concepts/rules/r000001.md'
         original.write_bytes(original.read_bytes().replace(b'type: Concept',

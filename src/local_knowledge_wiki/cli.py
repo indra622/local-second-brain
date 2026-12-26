@@ -151,6 +151,8 @@ def review(root, concept_id, revision, actor, evidence, request_id=None, now=Non
     if now is not None:
         if isinstance(now, str) and re.search(r"\.\d{7}", now):
             raise WikiError("Declared review time supports at most 6 fractional-second digits")
+        if isinstance(now, str) and re.search(r"[+-]\d\d:[6-9]\d$", now):
+            raise WikiError("Declared review time requires offset minutes from 00 to 59")
         try:
             declared_at = timestamp(now).astimezone(timezone.utc).isoformat()
         except OverflowError as exc:
