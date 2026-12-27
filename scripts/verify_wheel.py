@@ -73,7 +73,9 @@ print(json.dumps({'installed_package': str(package), 'installed_modules': module
         raw = bundle / 'sources/note/content.raw'
         provenance = raw.with_name('provenance.json')
         assert raw.read_bytes() == source_bytes
-        assert json.loads(provenance.read_text())['sha256'] == hashlib.sha256(source_bytes).hexdigest()
+        metadata = json.loads(provenance.read_text())
+        assert metadata['resource'] == 'synthetic:wheel-smoke'
+        assert metadata['sha256'] == hashlib.sha256(source_bytes).hexdigest()
         curate_args = ('lantern', '--body', body, '--source', 'note', '--actor', 'smoke/1',
                        '--title', 'Synthetic lantern 달빛')
         assert cli('curate', *curate_args)['revision'] == 'concepts/lantern/r000001.md'

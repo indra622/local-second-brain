@@ -86,6 +86,7 @@ class WorkflowTests(unittest.TestCase):
         raw = self.bundle / 'sources/note/content.raw'
         self.assertEqual(raw.read_bytes(), self.source.read_bytes())
         provenance = json.loads(raw.with_name('provenance.json').read_text())
+        self.assertEqual(provenance['resource'], 'synthetic:note')
         self.assertEqual(provenance['sha256'], hashlib.sha256(raw.read_bytes()).hexdigest())
         first = self.curate()['revision']
         original = (self.bundle / first).read_bytes()
