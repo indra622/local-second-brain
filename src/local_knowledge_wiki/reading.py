@@ -4,7 +4,7 @@ import difflib
 import json
 import re
 
-from .format import context, parse, validate
+from .format import context, parse_metadata, split_frontmatter, validate
 from .storage import WikiError, current_index, identifier
 
 
@@ -27,11 +27,13 @@ def read_note(store, path, now, current):
         text = ""
         meta, body, errors = {}, "", ["Note must be UTF-8"]
     else:
+        body = ""
         try:
-            meta, body = parse(text)
+            header, body = split_frontmatter(text)
+            meta = parse_metadata(header)
             errors = validate(meta)
         except WikiError as exc:
-            meta, body, errors = {}, text, [str(exc)]
+            meta, errors = {}, [str(exc)]
     return {"path": path, "current": path in current.values() if current is not None else None,
             "title": meta.get("title", ""), "metadata": meta, "body": body,
             **context(meta, now, errors)}, text

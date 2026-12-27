@@ -34,25 +34,40 @@ def unique_mapping(loader, node):
 MetadataLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
 
 
-def parse(text):
+def split_frontmatter(text):
     check_size(len(text.encode("utf-8")), REVISION_BYTES, "revision")
     lines = text.split("\n")
     if not text.startswith(("---\n", "---\r\n")):
-        raise WikiError("Missing YAML frontmatter")
+        return None, text
     end = next((i for i in range(1, len(lines))
                 if lines[i] == "---" or (lines[i] == "---\r" and i < len(lines) - 1)), None)
     if end is None:
         raise WikiError("Unclosed YAML frontmatter")
-    check_size(len(("\n".join(lines[1:end]) + "\n").encode("utf-8")), METADATA_BYTES, "frontmatter")
+    header = "\n".join(lines[1:end]) + "\n"
+    check_size(len(header.encode("utf-8")), METADATA_BYTES, "frontmatter")
     body = "\n".join(lines[end + 1:])
     check_size(len(body.encode("utf-8")), BODY_BYTES, "body")
+    return header, body
+
+
+def parse_metadata(header):
+    if header is None:
+        raise WikiError("Missing YAML frontmatter")
     try:
-        metadata = yaml.load("\n".join(lines[1:end]) + "\n", Loader=MetadataLoader)
+        metadata = yaml.load(header, Loader=MetadataLoader)
     except (yaml.YAMLError, ValueError, RecursionError) as exc:
-        raise WikiError(f"Invalid YAML: {exc}") from exc
+        # PyYAML exception text can quote private lines in search results.
+        mark = getattr(exc, "problem_mark", None)
+        location = f" at line {mark.line + 2}, column {mark.column + 1}" if mark else ""
+        raise WikiError("Invalid YAML" + location) from exc
     if not isinstance(metadata, dict):
         raise WikiError("Frontmatter must be a mapping")
-    return metadata, body
+    return metadata
+
+
+def parse(text):
+    header, body = split_frontmatter(text)
+    return parse_metadata(header), body
 
 
 def yaml_key(value):

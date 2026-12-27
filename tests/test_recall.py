@@ -104,6 +104,31 @@ class RecallTests(unittest.TestCase):
         self.assertEqual(before, {p.relative_to(self.root): p.read_bytes() for p in self.root.rglob('*') if p.is_file()})
         self.assertTrue(old.exists())
 
+    def test_invalid_frontmatter_never_becomes_searchable_body(self):
+        target = self.note('sample', 'needle')
+        for header in ('type: Concept\ntype: Note\nprivate: hiddenvalue',
+                       'private: [hiddenvalue', '- hiddenvalue'):
+            with self.subTest(header=header):
+                target.write_bytes(f'---\r\n{header}\r\n---\r\nneedle\r\n'.encode())
+                result = self.call('needle')
+                self.assertNotIn('hiddenvalue', render(result))
+                hit = result['results'][0]
+                self.assertEqual(hit['body'], 'needle\r\n')
+                self.assertEqual(hit['trust'], 'invalid-metadata')
+                self.assertEqual(self.call('hiddenvalue')['matched'], 0)
+                self.assertEqual(search(self.root, 'hiddenvalue', NOW), [])
+                hits = search(self.root, 'needle', NOW)
+                self.assertNotIn('hiddenvalue', str(hits))
+                self.assertEqual(hits[0]['snippet'], 'needle')
+
+    def test_unclosed_header_is_not_plain_markdown(self):
+        target = self.note('sample', 'needle')
+        target.write_text('---\nprivate: hiddenvalue\n')
+        self.assertEqual(self.call('hiddenvalue')['matched'], 0)
+        self.assertEqual(search(self.root, 'hiddenvalue', NOW), [])
+        target.write_text('plain needle')
+        self.assertEqual(self.call('needle')['results'][0]['body'], 'plain needle')
+
     def test_empty_invalid_index_missing_and_invalid_notes(self):
         self.assertEqual(self.call('nothing')['state'], 'empty_index')
         self.assertNotIn('--match lexical', self.call('nothing')['guidance'])
