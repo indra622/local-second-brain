@@ -471,7 +471,7 @@ def main(argv=None):
         elif getattr(args, 'format', None) == 'text':
             print(human(result))
         else:
-            text = json.dumps(result, ensure_ascii=False, indent=2, default=str)
+            text = json.dumps(result, ensure_ascii=False, indent=2, default=str, allow_nan=False)
             print(text.encode("utf-8", errors="backslashreplace").decode("utf-8"))
         return 1 if args.command == "check" and result["invalid"] else 0
     except (WikiError, OSError, UnicodeError, ValueError, TypeError) as exc:

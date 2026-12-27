@@ -123,6 +123,40 @@ class UsabilityTests(unittest.TestCase):
         self.assertEqual(self.cli('show', self.bundle, 'garden')['metadata']['2026-01-01'], 'extension')
         self.assertIn('extension', self.cli('show', self.bundle, 'garden', '--format', 'text', text=True))
 
+    def test_nonfinite_metadata_outputs_strict_json_without_changing_yaml(self):
+        path = self.bundle / 'concepts/garden/r000002.md'
+        path.write_text(path.read_text().replace('type: Concept',
+            "type: Concept\nx-measurement: .nan\nverified:\n  by: test/1\n"
+            "  at: '2026-01-01T00:00:00Z'\n  readings: [.nan, .inf, -.inf, 1.5, '.nan']"))
+        before = path.read_bytes()
+
+        def strict(*args):
+            raw = self.cli(*args, text=True)
+            return json.loads(raw, parse_constant=lambda token: self.fail('Nonstandard JSON: ' + token))
+
+        expected = [None, None, None, 1.5, '.nan']
+        for command, args in [('show', ['garden']), ('list', []), ('history', ['garden']),
+                              ('search', ['garden', '--current-only']), ('diff', ['garden', 'r000001', 'r000002'])]:
+            with self.subTest(command=command):
+                result = strict(command, self.bundle, *args, '--format', 'json')
+                if command == 'show':
+                    self.assertIsNone(result['metadata']['x-measurement'])
+                elif command == 'diff':
+                    result = result['after']
+                else:
+                    result = result[-1]
+                self.assertEqual(result['verified']['readings'], expected)
+        self.assertEqual(strict('check', self.bundle)['invalid'], [])
+        self.assertEqual(path.read_bytes(), before)
+        for revision, extra in [('r000002', []), ('r000003', ['--request-id', 'review'])]:
+            args = ['review', self.bundle, 'garden', '--revision', revision, '--actor', 'test/1',
+                    '--evidence', 'sources/source/content.raw', *extra]
+            result = strict(*args)
+            self.assertEqual(result['verified'][0]['readings'], expected)
+            self.assertIn('.inf', (self.bundle / result['revision']).read_text())
+            if extra:
+                self.assertEqual(strict(*args), result)
+
     def test_yaml_extension_keys_are_serialized_without_changing_notes(self):
         path = self.bundle / 'concepts/garden/r000002.md'
         content = path.read_text().replace('type: Concept',

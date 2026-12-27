@@ -2,6 +2,7 @@
 
 import difflib
 import json
+import math
 import re
 
 from .format import context, parse_metadata, split_frontmatter, validate
@@ -89,8 +90,10 @@ def browse(store, command, now, concept_id=None, revision=None, before=None, aft
 
 
 def json_compatible(value, active=None):
-    """Normalize YAML mapping keys for output without changing stored documents."""
-    if not isinstance(value, (dict, list)):
+    """Normalize YAML keys and non-finite numbers for output only."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if not isinstance(value, (dict, list, tuple)):
         return value
     active = set() if active is None else active
     identity = id(value)
@@ -98,7 +101,7 @@ def json_compatible(value, active=None):
         raise WikiError("Cyclic YAML metadata cannot be represented as JSON")
     active.add(identity)
     try:
-        if isinstance(value, list):
+        if isinstance(value, (list, tuple)):
             return [json_compatible(item, active) for item in value]
         output = {}
         for key, item in value.items():
