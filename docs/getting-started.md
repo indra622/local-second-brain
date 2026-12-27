@@ -96,6 +96,36 @@ To preserve revision history, prepare edits in a separate file and run `curate`,
 These instructions follow the [official Obsidian folder-as-vault guide](https://help.obsidian.md/vault).
 The graphical workflow has not been independently tested for this project.
 
+## Back up and restore the example
+
+**Stop all writes and copy the whole knowledge folder.** Wait for editors and agents to finish.
+Copying only `wiki/*` skips `.lkw.lock` and the `.lkw-requests/` directory created when you use
+request IDs. Even when `check` passes, missing receipts can turn a retry into a new write.
+
+This drill backs up the synthetic example in temporary storage and restores it to a new location.
+Keep real backups on a separate device with restricted access. Keep the original folder intact and
+never run `init` on the restored copy. Save external inputs and command arguments needed for retries separately.
+
+```sh
+(
+  set -eu
+  DRILL="$(mktemp -d "${DEMO_DIR:?}/restore.XXXXXX")"
+  cp -Rp "$DEMO_DIR/wiki" "$DRILL/backup"
+  cp -Rp "$DRILL/backup" "$DRILL/restored"
+  diff -r "$DEMO_DIR/wiki" "$DRILL/restored"
+  second-brain inspect-storage "$DRILL/restored"
+  second-brain check "$DRILL/restored"
+  second-brain health "$DRILL/restored" --verify-source report-memo-1 --verify-source report-memo-2
+  second-brain show "$DRILL/restored" report-rules --format text
+  printf 'RESTORED=%s\n' "$DRILL/restored"
+)
+```
+
+Expect no output from `diff` and an empty `invalid` list from `check`. Look for one current and two
+non-current revisions in `inspect-storage`, two `matched` sources in `health`, and Thursday in the third
+revision from `show`. If files differ or checks are incomplete, keep both copies and investigate before
+resuming writes.
+
 ## Synthetic reuse example
 
 Run a separate synthetic reuse demo from this checkout with the environment active.

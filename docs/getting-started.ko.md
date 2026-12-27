@@ -94,6 +94,36 @@ second-brain check "$DEMO_DIR/wiki"
 폴더를 볼트로 여는 절차는 [Obsidian 공식 가이드](https://help.obsidian.md/vault)를 기준으로 작성했습니다.
 이 프로젝트에서 그래픽 화면의 실제 동작까지 독립 검증한 것은 아닙니다.
 
+## 백업과 복원 연습
+
+**쓰기를 멈추고 지식 폴더 전체를 복사하세요.** 편집기와 에이전트도 작업을 마칠 때까지 기다리세요.
+`wiki/*`만 복사하면 숨김 파일인 `.lkw.lock`과 요청 ID를 쓸 때 생기는 `.lkw-requests/`가 빠집니다.
+그러면 `check`가 통과해도 이전 요청의 완료 기록을 잃어 같은 요청을 새 작업으로 처리할 수 있습니다.
+
+아래는 임시 폴더에서 가상 자료만 백업하고 새 위치에 복원하는 연습입니다.
+실제 백업은 접근을 제한한 별도 저장 장치에 두세요. 원래 폴더에 덮어쓰거나 복원한 폴더에
+`init`을 실행하지 마세요. 재시도에 필요한 외부 입력 파일과 명령 인자도 별도로 보관하세요.
+
+```sh
+(
+  set -eu
+  DRILL="$(mktemp -d "${DEMO_DIR:?}/restore.XXXXXX")"
+  cp -Rp "$DEMO_DIR/wiki" "$DRILL/backup"
+  cp -Rp "$DRILL/backup" "$DRILL/restored"
+  diff -r "$DEMO_DIR/wiki" "$DRILL/restored"
+  second-brain inspect-storage "$DRILL/restored"
+  second-brain check "$DRILL/restored"
+  second-brain health "$DRILL/restored" --verify-source report-memo-1 --verify-source report-memo-2
+  second-brain show "$DRILL/restored" report-rules --format text
+  printf 'RESTORED=%s\n' "$DRILL/restored"
+)
+```
+
+`diff`의 출력이 없고 `check`의 `invalid`가 비어 있어야 합니다. `inspect-storage`에서
+현재 버전이 하나이고 이전 버전이 두 개인지, `health`에서 두 원문이 모두 `matched`인지,
+`show`에서 세 번째 버전의 제출일이 목요일인지 확인하세요. 차이가 나거나 검사에서 빠진
+항목이 있으면 원본과 백업을 보존하고 원인을 확인한 뒤에 쓰기를 재개하세요.
+
 ## 합성 재사용 예제
 
 체크아웃에서 환경을 활성화한 상태로 별도의 합성 재사용 예제를 실행하세요.
