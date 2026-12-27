@@ -33,6 +33,24 @@ class SafeWritesTests(unittest.TestCase):
         self.body.write_text('archive 보고서 규칙\n')
         capture(self.bundle, self.source, 'source', 'tool/1', 'synthetic', AT)
 
+    def test_private_bundle_data_with_permissive_umask(self):
+        existing = self.root / 'existing'
+        existing.mkdir()
+        existing.chmod(0o755)
+        previous = os.umask(0o022)
+        try:
+            for bundle in (self.root / 'new', existing):
+                init(bundle)
+                capture(bundle, self.source, 'source', 'tool/1', 'synthetic', AT, 'save-source')
+                self.curate('save-note', root=bundle)
+                with self.subTest(bundle=bundle.name):
+                    self.assertEqual(bundle.stat().st_mode & 0o777, 0o755 if bundle == existing else 0o700)
+                    for path in bundle.rglob('*'):
+                        with self.subTest(path=path.relative_to(bundle)):
+                            self.assertEqual(path.stat().st_mode & 0o777, 0o700 if path.is_dir() else 0o600)
+        finally:
+            os.umask(previous)
+
     def curate(self, key=None, expected=None, **changes):
         args = dict(root=self.bundle, concept_id='rules', body_file=self.body, sources=['source'],
                     actor='tool/1', now=AT, kind='Concept', title=None, status='draft', stale_after=None,

@@ -95,7 +95,7 @@ class Store:
             for part in path.parts[:-1]:
                 if create:
                     try:
-                        os.mkdir(part, dir_fd=fd)
+                        os.mkdir(part, 0o700, dir_fd=fd)
                     except FileExistsError:
                         pass
                 child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
@@ -123,7 +123,7 @@ class Store:
         check_size(len(data), file_limit(relative), relative)
         with self.parent(relative, create=True) as (fd, name):
             handle = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                             0o644, dir_fd=fd)
+                             0o600, dir_fd=fd)
             with os.fdopen(handle, "wb") as stream:
                 stream.write(data)
                 stream.flush()
@@ -131,7 +131,7 @@ class Store:
 
     def open_lock(self, flags):
         try:
-            return os.open(".lkw.lock", flags, 0o644, dir_fd=self.fd)
+            return os.open(".lkw.lock", flags, 0o600, dir_fd=self.fd)
         except OSError as exc:
             if exc.errno in (errno.ELOOP, errno.EISDIR, errno.ENOTDIR):
                 raise WikiError("Unsafe .lkw.lock path", "unsafe_path") from exc
@@ -282,7 +282,7 @@ def init(root):
     require_capabilities()
     path = Path(root)
     if not path.exists():
-        path.mkdir(parents=True)
+        path.mkdir(mode=0o700, parents=True)
     with Store(path) as store:
         if os.listdir(store.fd):
             raise WikiError("init requires an empty target directory")
@@ -322,7 +322,7 @@ def capture(root, source, source_id, actor, resource, at, request_id=None):
         def mutate():
             # Reserve the whole source directory before either file is written.
             with store.parent(folder, create=True) as (fd, name):
-                os.mkdir(name, dir_fd=fd)
+                os.mkdir(name, 0o700, dir_fd=fd)
             store.create(folder + "/content.raw", data)
             store.create(folder + "/provenance.json", provenance)
             return folder + "/content.raw"

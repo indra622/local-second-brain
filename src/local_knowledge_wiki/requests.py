@@ -130,7 +130,7 @@ def execute(store, request_id, command, payload, precondition, mutate):
     precondition()
     try:
         with store.parent(folder, create=True) as (fd, name):
-            os.mkdir(name, dir_fd=fd)
+            os.mkdir(name, 0o700, dir_fd=fd)
         store.create(folder + '/intent.json', encoded(intent))
         sync_receipt(store, folder)
         result = mutate()

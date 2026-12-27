@@ -77,6 +77,11 @@ a failed check creates no revision, index change or pending intent. Existing fil
 `--actor` is a declared identity, not authentication. Only an explicit `review` adds `verified`; format validation never does.
 Relative body links resolve from the final revision file, not the prepared input file.
 
+When creating a bundle, the CLI requests owner-only access for the new root and its
+subdirectories (0700) and new data files (0600). Your umask can restrict these further.
+Existing directories and older notes keep their permissions. Choose a private location
+and check access to any existing files and backups separately.
+
 ```text
 wiki/
   index.md
