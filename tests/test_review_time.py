@@ -88,6 +88,44 @@ class ReviewTimeTests(unittest.TestCase):
         self.assertEqual(shown['trust'], 'machine-confirmed')
         self.assertTrue(self.cli('show', self.bundle, 'rules', '--now', '2031-01-01T00:00:00Z')['stale'])
 
+    def test_invalid_offset_minutes_rejected_by_all_time_options(self):
+        section = self.root / 'freshness.json'
+        section.write_text('{"form":"reference","evidence":[]}')
+        cases = self.root / 'cases.json'
+        cases.write_text(json.dumps({'version': 1, 'target_mode': 'current_id', 'cases': [
+            {'id': 'test', 'query': 'body', 'gold': [{'id': 'rules'}]}]}))
+        before = self.snapshot()
+        for command, args in [
+            ('check', []), ('list', []), ('show', ['rules']), ('history', ['rules']),
+            ('diff', ['rules', 'r000001', 'r000001']), ('search', ['body']), ('recall', ['body']),
+            ('context', []), ('health', []), ('eval-retrieval', ['--cases', cases]),
+            ('annotate', ['rules', '--revision', 'r000001', '--actor', 'tool/1', '--file', section,
+                          '--section', 'freshness', '--request-id', 'annotate-time']),
+            ('curate', ['new', '--body', self.body, '--source', 'source', '--actor', 'tool/1',
+                        '--request-id', 'curate-time'])]:
+            option = '--stale-after' if command == 'curate' else '--now'
+            with self.subTest(command=command):
+                result = self.cli(command, self.bundle, *args, option, '2026-11-02T09:00:00+09:60', code=2)
+                self.assertEqual(result['error']['code'], 'invalid_input')
+        result = self.cli('context', self.bundle, '--since', '2026-11-02T09:00:00-00:99', code=2)
+        self.assertEqual(result['error']['code'], 'invalid_input')
+        self.assertEqual(before, self.snapshot())
+        self.assertFalse((self.bundle / '.lkw-requests').exists())
+
+    def test_valid_offset_minutes_and_legacy_deadline(self):
+        for offset in ('+09:30', '+05:45', 'Z'):
+            instant = '2026-11-02T09:00:00' + offset
+            self.cli('curate', self.bundle, 'extra', '--body', self.body, '--source', 'source',
+                     '--actor', 'tool/1', '--stale-after', instant)
+            self.assertTrue(self.cli('show', self.bundle, 'extra', '--now', instant)['stale'])
+        note = self.bundle / 'concepts/rules/r000001.md'
+        note.write_text(note.read_text().replace('2030-01-01T00:00:00Z', '2030-01-01T00:00:00+09:60'))
+        before = self.snapshot()
+        shown = self.cli('show', self.bundle, 'rules', '--now', '2029-12-31T14:00:00Z')
+        self.assertEqual(shown['metadata_errors'], [])
+        self.assertTrue(shown['stale'])
+        self.assertEqual(before, self.snapshot())
+
     def test_invalid_explicit_times_fail_before_lock_or_intent_cli_and_api(self):
         args = ['review', self.bundle, 'rules', '--revision', 'r000001', '--actor', 'process:test',
                 '--evidence', self.evidence, '--request-id', 'invalid']

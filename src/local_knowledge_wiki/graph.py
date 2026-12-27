@@ -248,7 +248,7 @@ def _graph(root, scope=None, backlinks=None, path=None, relation=None, max_depth
                         for item in section['data']['items']:
                             if not mention(node, item['type'], 'annotation', item['target'], item['expectation'],
                                            {'id': item['id'], 'recorded_by': section['recorded_by'],
-                                            'recorded_at': annotations.canonical_time(section['recorded_at']),
+                                            'recorded_at': annotations.canonical_time(section['recorded_at'], stored=True),
                                             'evidence': item['evidence'], 'evidence_hashes': 'declared_not_checked'}):
                                 break
                 except (WikiError, UnicodeError, ValueError, TypeError, RecursionError) as exc:

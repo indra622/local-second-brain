@@ -128,12 +128,15 @@ def serialize_revision(metadata, body):
         raise WikiError("Revision serialization failed validation") from exc
 
 
-def timestamp(value):
+def timestamp(value, *, strict_offset=False):
     text = value.isoformat() if isinstance(value, datetime) else value
     if not isinstance(text, str) or not re.fullmatch(
         r"\d{4}-\d\d-\d\d[Tt]\d\d:\d\d:\d\d(?:\.\d+)?(?:[Zz]|[+-]\d\d:\d\d)", text
     ):
         raise WikiError("Expected ISO8601 datetime with explicit UTC offset")
+    # fromisoformat normalizes overflowing minutes in legacy timestamps.
+    if strict_offset and re.search(r"[+-]\d\d:[6-9]\d$", text):
+        raise WikiError("UTC offset minutes must be from 00 to 59")
     try:
         result = datetime.fromisoformat(text.upper().replace("Z", "+00:00"))
     except ValueError as exc:

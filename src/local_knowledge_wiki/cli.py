@@ -45,8 +45,8 @@ def curate(root, concept_id, body_file, sources, actor, now, kind, title, status
         raise WikiError("Pass a prepared Markdown body without YAML frontmatter")
     meta = {"type": kind, "title": title or concept_id, "status": status,
             "generated": {"by": actor, "at": now}, "sources": []}
-    if stale_after:
-        timestamp(stale_after)
+    if stale_after is not None:
+        timestamp(stale_after, strict_offset=True)
         meta["stale_after"] = stale_after
     for source in sources:
         identifier(source)
@@ -151,10 +151,8 @@ def review(root, concept_id, revision, actor, evidence, request_id=None, now=Non
     if now is not None:
         if isinstance(now, str) and re.search(r"\.\d{7}", now):
             raise WikiError("Declared review time supports at most 6 fractional-second digits")
-        if isinstance(now, str) and re.search(r"[+-]\d\d:[6-9]\d$", now):
-            raise WikiError("Declared review time requires offset minutes from 00 to 59")
         try:
-            declared_at = timestamp(now).astimezone(timezone.utc).isoformat()
+            declared_at = timestamp(now, strict_offset=True).astimezone(timezone.utc).isoformat()
         except OverflowError as exc:
             raise WikiError("Declared review time is outside the supported UTC range") from exc
     if request_id is not None:
@@ -414,7 +412,8 @@ def main(argv=None):
         require_capabilities()
         now = None
         if args.command not in ("review", "annotate", "context", "graph", "health", "eval-retrieval"):
-            now = timestamp(args.now) if getattr(args, "now", None) else datetime.now(timezone.utc)
+            now = (timestamp(args.now, strict_offset=True) if getattr(args, "now", None) is not None
+                   else datetime.now(timezone.utc))
         for key in ("actor", "resource"):
             if hasattr(args, key) and not nonempty(getattr(args, key)):
                 raise WikiError(f"{key} must be a nonempty string")

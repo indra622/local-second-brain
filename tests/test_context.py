@@ -136,6 +136,46 @@ class ContextTests(unittest.TestCase):
         self.error('precondition_failed', lambda: self.annotate(key='stale'))
         self.assertEqual(before, self.snapshot())
 
+    def test_new_annotation_times_reject_invalid_minutes_before_lock(self):
+        self.curate()
+        before = self.snapshot()
+        bad = '2026-11-02T09:00:00-00:99'
+        lesson = data()
+        lesson['lessons'][0]['review'] = {'status': 'accepted', 'at': bad, 'by': 'test/1', 'reason': 'test'}
+        pointer = {'form': 'pointer', 'target': {'resource': 'https://example.invalid'}, 'evidence': []}
+        for name, value in [('context', lesson),
+                            ('freshness', {'form': 'observation', 'observed_at': bad, 'evidence': []}),
+                            ('freshness', dict(pointer, recheck_after=bad)),
+                            ('freshness', dict(pointer, last_observed_at=bad))]:
+            with self.subTest(value=value), patch.object(Store, 'lock', side_effect=AssertionError('locked')):
+                self.write(value)
+                self.error('invalid_input', lambda: annotate(self.bundle, 'work', 'r000001', name,
+                                                            self.file, 'test/1', AT, 'invalid'))
+                self.write({'version': 1, name: value})
+                self.error('invalid_input', lambda: self.curate('new', 'invalid', self.file))
+        self.assertEqual(self.snapshot(), before)
+        self.assertFalse((self.bundle / '.lkw-requests').exists())
+
+    def test_legacy_context_offsets_remain_readable(self):
+        self.curate()
+        value = data()
+        value['lessons'][0]['review'] = {'status': 'accepted', 'at': '2026-11-01T17:45:00+05:45',
+                                         'by': 'test/1', 'reason': 'test'}
+        self.write(value)
+        result = self.annotate(now='2026-11-01T21:30:00+09:30')
+        path = self.bundle / result['revision']
+        section = context(self.bundle, since='2026-11-01T12:00:00Z')['results'][0]
+        self.assertEqual(section['recorded_at'], AT)
+        self.assertEqual(section['data']['lessons'][0]['review']['at'], AT)
+        text = path.read_text()
+        self.assertGreaterEqual(text.count(AT), 2)
+        path.write_text(text.replace(AT, '2026-11-01T22:00:00+09:60'))
+        before = self.snapshot()
+        result = context(self.bundle, now=AT)
+        self.assertFalse(result['partial'])
+        self.assertEqual(result['results'][0]['recorded_at'], AT)
+        self.assertEqual(self.snapshot(), before)
+
     def test_explicit_equivalent_times_and_precision_actor_validation_before_lock(self):
         self.curate()
         first = self.annotate(key='clock', now='2026-11-01T21:00:00+09:00')

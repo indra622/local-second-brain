@@ -124,7 +124,7 @@ def context(root, scope=None, recipient=None, since=None, limit=50, now=None, ma
                     diagnostic(path, 'reference_limit')
                     break
                 scan['references'] += references
-                at = canonical_time(section['recorded_at'])
+                at = canonical_time(section['recorded_at'], stored=True)
                 if since is not None and datetime.fromisoformat(at) < datetime.fromisoformat(since):
                     continue
                 if recipient is not None and recipient not in data['recipients'] and 'all' not in data['recipients']:

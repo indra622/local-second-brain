@@ -59,6 +59,13 @@ There is no background learning loop or built-in LLM synthesis.
 
 IDs are 1–64 lowercase ASCII letters, digits, or hyphens, starting with a letter or digit.
 `curate` also accepts `--type`, `--title`, `--status`, and `--stale-after`.
+
+All commands require offset minutes from 00 to 59 for new time inputs. This applies to
+`--now`, `--since`, `--stale-after` and times in annotation files, including lesson reviews,
+observations and recheck dates. For example, `+09:30`, `+05:45` and `Z` are valid. An offset
+such as `+09:60` fails with exit 2 before a request or revision is created.
+Existing notes keep their original timestamp parsing rules.
+
 New `curate` titles, types and actors, and `capture` actors must be single-line strings,
 including through the Python functions. LF, CR, CRLF, vertical tab, form feed, file/group/record
 separators, NEL, and Unicode line/paragraph separators are rejected as `invalid_input` before
@@ -123,8 +130,8 @@ Review defaults to the actual UTC clock. Optional `review --now TIME` instead de
 explicit-offset ISO8601 event time, validated before locking/reservation and normalized to
 UTC isoformat. Explicit review strings allow at most six fractional-second digits
 (microseconds); longer fractions, including extra zeros, are rejected before conversion
-or locking rather than truncated. Datetime API values remain supported. This review-only
-restriction does not change historical metadata or read-command time parsing.
+or locking rather than truncated. Datetime API values remain supported. The six-digit limit for reviews
+does not change how the CLI reads fractional seconds in existing notes or read commands.
 It does not prove the actual review time. Read-command `--now` keeps its
 freshness-evaluation meaning. Equivalent Z/offset instants share a canonical event value.
 Evidence must be an absolute HTTP(S) URL with a host (no credentials, invalid ports/escapes or whitespace),

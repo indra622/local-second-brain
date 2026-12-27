@@ -51,13 +51,13 @@ def actor(value):
     return value
 
 
-def canonical_time(value):
+def canonical_time(value, *, stored=False):
     if isinstance(value, str) and re.search(r'\.\d{7}', value):
         raise WikiError('Annotation time supports at most 6 fractional-second digits')
     if not isinstance(value, (str, datetime)):
         raise WikiError('Annotation time must be an explicit-offset ISO8601 instant')
     try:
-        return timestamp(value).astimezone(timezone.utc).isoformat()
+        return timestamp(value, strict_offset=not stored).astimezone(timezone.utc).isoformat()
     except OverflowError as exc:
         raise WikiError('Annotation time is outside the supported UTC range') from exc
 
@@ -189,7 +189,7 @@ def evidence(value):
             raise WikiError('Declared evidence sha256 must be 64 lowercase hex digits')
 
 
-def context_data(value):
+def context_data(value, *, stored=False):
     fields(value, ('work_id', 'recipients', 'completed', 'decisions', 'open_questions', 'lessons'), ('next_actions',))
     local_id(value['work_id'])
     recipients = value['recipients']
@@ -223,7 +223,7 @@ def context_data(value):
                     actor(review['by'])
                     if not isinstance(review['at'], str):
                         raise WikiError('Lesson review at must be a timestamp string')
-                    canonical_time(review['at'])
+                    canonical_time(review['at'], stored=stored)
                     text(review['reason'], 'lesson review reason')
     return value
 
@@ -261,7 +261,7 @@ def relations_data(value, owner_id=None):
     return value
 
 
-def freshness_data(value):
+def freshness_data(value, *, stored=False):
     if not isinstance(value, dict):
         raise WikiError('Freshness must be an object')
     form = value.get('form')
@@ -278,7 +278,7 @@ def freshness_data(value):
         if key in value:
             if not isinstance(value[key], str):
                 raise WikiError('Freshness timestamps must be strings')
-            canonical_time(value[key])
+            canonical_time(value[key], stored=stored)
     evidence(value['evidence'])
     return value
 
@@ -311,13 +311,13 @@ def source_evidence_data(value, sources=None, note_path=None):
     return value
 
 
-def section_data(name, value, owner_id=None, sources=None):
+def section_data(name, value, owner_id=None, sources=None, *, stored=False):
     if name == 'context':
-        return context_data(value)
+        return context_data(value, stored=stored)
     if name == 'relations':
         return relations_data(value, owner_id)
     if name == 'freshness':
-        return freshness_data(value)
+        return freshness_data(value, stored=stored)
     if name == 'source_evidence':
         return source_evidence_data(value, sources, f'concepts/{owner_id}/r000001.md')
     raise WikiError('Unsupported annotation section')
@@ -351,8 +351,8 @@ def stored_root(value, owner_id=None, *, section_errors=None, sources=None):
                 actor(section['recorded_by'])
                 if not isinstance(section['recorded_at'], str):
                     raise WikiError('recorded_at must be a timestamp string')
-                canonical_time(section['recorded_at'])
-                section_data(name, section['data'], owner_id, sources)
+                canonical_time(section['recorded_at'], stored=True)
+                section_data(name, section['data'], owner_id, sources, stored=True)
         except (WikiError, UnicodeError, ValueError, TypeError, RecursionError) as exc:
             if section_errors is None or name not in SECTIONS:
                 raise
