@@ -64,7 +64,9 @@ bootstrap과 분리하고 첫 결과에 맞춰 완화하지 않는다.
 운영 세부가 있는 provenance/영수증/prepared요청/원시 nativeevents/profile은 제외했다. 생략 파일은
 상대경로 해시 메타데이터만 남기며 완전 복원 가능한 쓰기 bundle이 아니다. 원시 로컬 증거는 repo 밖에 있다.
 
-`python3 scripts/verify_knowledge_pilot.py`는 저장 해시/v1 원문/current/old/링크/snapshot 산술을
-확인할 뿐 모델 재실행·인증·모든 IO·의미적 진실의 증명이 아니다. 공개 파일의 실제 문구/구두점/
+`python3 scripts/verify_knowledge_pilot.py`는 v1 입력 파일 6개의 바이트 수와 SHA-256 해시가
+목록과 일치하는지 확인한다. 원문 4개는 저장한 사본과 바이트 단위로 대조한다. 저장 파일의
+해시, 현재와 이전 버전, 링크, 시점별 파일 목록도 확인한다. 모델을 다시 실행하거나 작성자의
+신원, 모든 파일 접근, 내용의 진위를 검증하지는 않는다. 공개 파일의 실제 문구/구두점/
 바이트는 수정하지 않았다. 한 번의 한국어/같은 호스트·모델 관측은 일반 품질·보안·제공자·GUI
 보장이나 human-reviewed 결과가 아니다.

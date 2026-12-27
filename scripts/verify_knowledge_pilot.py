@@ -36,11 +36,16 @@ def verify(root=ROOT):
     for item in manifest['files']:
         if item['public_path'].startswith('knowledge/'):
             assert snapshots['s4-after'][item['public_path']]['sha256'] == item['sha256']
-    originals = json.loads((root / 'examples/knowledge-practice/v1/manifest.json').read_text())
-    for number in range(1, 5):
+    inputs = root / 'examples/knowledge-practice/v1'
+    originals = json.loads((inputs / 'manifest.json').read_text())['files']
+    entries = [f'entry-{number:02}.txt' for number in range(1, 5)]
+    assert sorted(item['path'] for item in originals) == entries + ['later-question.ko.txt', 'requests.json']
+    for item in originals:
+        data = (inputs / item['path']).read_bytes()
+        assert len(data) == item['bytes'] and hashlib.sha256(data).hexdigest() == item['sha256'], item['path']
+    for number, name in enumerate(entries, 1):
         source = evidence / f'knowledge/sources/reading-reflection-{number:02}-source/content.raw'
-        target = next(x for x in originals['files'] if x['path'] == f'entry-{number:02}.txt')
-        assert hashlib.sha256(source.read_bytes()).hexdigest() == target['sha256']
+        assert source.read_bytes() == (inputs / name).read_bytes(), name
     index = (evidence / 'knowledge/index.md').read_text()
     block = index.split('<!-- lkw:current:start -->\n')[1].split('<!-- lkw:current:end -->')[0]
     assert 'reading-understanding-self-explanation/r000002.md' in block

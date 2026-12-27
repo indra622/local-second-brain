@@ -94,8 +94,10 @@ native events/profile containing machine paths or unnecessary operational detail
 a full restorable write bundle. Relative-path hash metadata records omitted files without
 publishing their contents. Full raw local evidence remains outside the repository.
 
-Run `python3 scripts/verify_knowledge_pilot.py` for saved-artifact hashes, v1 source binding,
-current/old identity, links and held snapshot arithmetic. This does not rerun a model,
+Run `python3 scripts/verify_knowledge_pilot.py` to check all six v1 input files against
+the byte counts and SHA-256 hashes in their manifest. The verifier also compares the four
+input originals byte for byte with the captured copies and checks saved-artifact hashes,
+current and previous revisions, links and snapshot counts. This does not rerun a model,
 authenticate a producer, independently prove all IO or judge semantic truth. No private
 originals, absolute machine paths or credentials are included. Actual evidence punctuation
 and bytes are intentionally unedited. One same-host/model Korean trial is not a universal

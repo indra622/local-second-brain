@@ -23,6 +23,19 @@ class EvidenceTests(unittest.TestCase):
     def test_exact_evidence_passes(self):
         self.assertEqual(proof.verify(self.root)['exact_artifacts'], 10)
 
+    def test_modified_pilot_inputs_fail(self):
+        inputs = self.observed.parent / 'v1'
+        for item in json.loads((inputs / 'manifest.json').read_text())['files']:
+            path = inputs / item['path']
+            with self.subTest(path=path.name):
+                original = path.read_bytes()
+                path.write_bytes(original + b'X' if path.name == 'entry-01.txt' else b'X' + original[1:])
+                try:
+                    with self.assertRaisesRegex(AssertionError, path.name):
+                        proof.verify(self.root)
+                finally:
+                    path.write_bytes(original)
+
     def test_modified_answer_fails(self):
         with (self.observed / 'B-answer.md').open('ab') as file:
             file.write(b' invented')
