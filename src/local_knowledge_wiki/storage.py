@@ -168,6 +168,8 @@ class Store:
             os.set_inheritable(handle, False)
             self.validate_lock(handle, marker=not created)
             flock(handle, shared)
+            # On btrfs, rewind to see entries created between opening the directory and acquiring the lock.
+            os.lseek(self.fd, 0, os.SEEK_SET)
             self.validate_lock(handle, marker=not created)
             if created:
                 write_all(handle, LOCK_MARKER)
